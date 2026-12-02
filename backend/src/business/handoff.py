@@ -1,15 +1,22 @@
 from collections import defaultdict
-from math import ceil, floor
+from math import ceil
+
+from .bounds import interval
 
 
-def compile_rows(rows, predictions, margin, target):
-    output = []
-    for row, value in zip(rows, predictions):
-        conservative = floor(max(0.0, float(value)-margin)*10)/10
-        missing = ceil(max(0, target-conservative)*10)/10
-        output.append(dict(sample_id=row["sample_id"],band=row["band"],estimated=round(float(value),2),
-                           floor=conservative,missing=missing,decision="补听" if missing else "可成档"))
-    return sorted(output,key=lambda row:(-row["missing"],row["sample_id"]))
+def assess_row(row, model, target):
+    span = interval(row, model)
+    floor = span["floor_low"]
+    missing = ceil(max(0, target-floor)*10)/10
+    return dict(sample_id=row["sample_id"],band=row["band"],
+                estimated=round((span["low"]+span["high"])/2,2),
+                estimated_low=round(span["low"],2),estimated_high=round(span["high"],2),
+                floor=floor,floor_high=span["floor_high"],missing=missing,
+                missing_fields=span["missing_fields"],decision="补听" if missing else "可成档")
+
+
+def compile_rows(rows, model, target):
+    return sorted((assess_row(row, model, target) for row in rows),key=lambda row:(-row["missing"],row["sample_id"]))
 
 
 def project_handoff(result, approved):

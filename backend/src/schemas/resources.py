@@ -35,5 +35,13 @@ def review_view(review):
     }
 
 
+def supplement_view(supplement):
+    return {
+        "id": supplement.id, "run_id": supplement.run_id, "sample_id": supplement.sample_id,
+        "field": supplement.field, "value": supplement.value, "actor": supplement.actor,
+        "created_at": utc(supplement.created_at),
+    }
+
+
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}

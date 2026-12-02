@@ -4,7 +4,7 @@ from sklearn.model_selection import GridSearchCV, KFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-from .records import matrix, prepare
+from .records import FEATURES, matrix, prepare
 
 
 def fit(rows):
@@ -22,7 +22,14 @@ def fit(rows):
     residuals = np.abs(np.array([row["usable"] for row in calibration]) - predict(calibration))
     margin = float(np.quantile(residuals, .9, method="higher"))
     hold_residuals = np.abs(np.array([row["usable"] for row in holdout]) - predict(holdout))
-    return pending, predict(pending), margin, {
+    scaler = model.best_estimator_.named_steps["standardscaler"]
+    net = model.best_estimator_.named_steps["elasticnet"]
+    affine = {
+        "intercept": float(net.intercept_ - np.dot(net.coef_, scaler.mean_ / scaler.scale_)),
+        "weights": {key: float(value) for key, value in zip(FEATURES, net.coef_ / scaler.scale_)},
+        "margin": margin,
+    }
+    return pending, affine, {
         "留出 MAE（分钟）":float(hold_residuals.mean()),
         "留出双侧带覆盖率":float((hold_residuals<=margin).mean()),
         "校准绝对残差缓冲（分钟）":margin,

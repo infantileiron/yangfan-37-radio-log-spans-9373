@@ -1,5 +1,5 @@
 from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, StringConstraints
-from typing import Annotated
+from typing import Annotated, Literal
 
 from src.constants.workflow import Decision
 
@@ -30,3 +30,9 @@ class ReviewRequest(Request):
     decision: Decision
     samples: Annotated[list[Annotated[str, StringConstraints(min_length=1, max_length=120)]], Field(max_length=500)]
     note: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=1000)]
+
+
+class SupplementRequest(Request):
+    sample_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+    field: Literal["clear", "overlap", "spill"]
+    value: FiniteFloat

@@ -7,6 +7,7 @@ from sqlalchemy import and_, or_, select, update
 
 from src.business.algorithm import analyze
 from src.business.profile import PROFILE
+from src.business.records import FEATURES
 from src.config.settings import ARTIFACTS, Session
 from src.constants.workflow import Stage
 from src.models.base import new_id, utcnow
@@ -49,6 +50,11 @@ def claim():
 def verify_result(result):
     if not result["rows"]:
         raise ValueError("当前参数没有得到可交接的结果。请检查数据并调整参数。")
+    model = result.get("model") or {}
+    weights = model.get("weights") or {}
+    parameters = [model.get("intercept"), model.get("margin"), *(weights.get(key) for key in FEATURES)]
+    if any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in parameters):
+        raise ValueError("算法结果缺少有效的拟合参数。")
     samples = set()
     chart = PROFILE["chart"]["key"]
     for row in result["rows"]:
